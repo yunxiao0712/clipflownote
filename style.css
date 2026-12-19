@@ -48,19 +48,25 @@ p { color: var(--muted); text-wrap: pretty }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .wrap { width: min(1180px, 100% - 2 * var(--gutter)); margin-inline: auto }
 header { position: sticky; z-index: 9; top: 0; border-bottom: 1px solid transparent; background: var(--glass); backdrop-filter: saturate(155%) blur(24px) }
-/* Give Safari an opaque color to extend under its status bar. */
+/* Give Safari opaque surfaces to extend behind its bars. */
+.bottom-edge { display: none }
 @supports (-webkit-touch-callout: none) {
   header { background: var(--paper); backdrop-filter: none; padding-top: env(safe-area-inset-top, 0px) }
   body { padding-bottom: env(safe-area-inset-bottom, 0px) }
-  /* Replace the edge layers on theme changes so Safari samples a new surface
-     even while the document is stationary. Neither layer moves the content. */
-  :root[data-theme="light"] header::before, :root[data-theme="dark"] header::after,
-  :root[data-theme="light"] body::after, :root[data-theme="dark"] body::before {
-    content: ""; position: fixed; inset-inline: 0; height: 6px;
-    pointer-events: none; background: var(--paper); z-index: 1;
+  :root[data-theme="light"] header::before, :root[data-theme="dark"] header::after {
+    content: ""; position: fixed; inset-inline: 0; top: 0; height: 6px;
+    pointer-events: none; background-color: var(--paper); z-index: 1;
   }
-  header::before, header::after { top: 0 }
-  body::before, body::after { bottom: 0 }
+  /* After scrolling, Safari can keep the previous bottom tint when only
+     the paint changes. Resize a real fixed box to request a new edge sample.
+     Only the part below the viewport changes, leaving 6px visible. */
+  .bottom-edge {
+    --overhang: 6px;
+    display: block; position: fixed; inset-inline: 0; z-index: 10;
+    bottom: calc(0px - var(--overhang)); height: calc(6px + var(--overhang));
+    pointer-events: none; background-color: var(--paper);
+  }
+  :root[data-theme="dark"] .bottom-edge { --overhang: 7px }
 }
 header.scrolled { border-color: var(--line) }
 header nav, .brand, .sections, .actions, .actions > *, .cta, .button, .heading, .links, footer div, .library-bar, .filters, .keys { display: flex; align-items: center }
