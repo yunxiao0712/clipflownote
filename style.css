@@ -1,5 +1,6 @@
 :root {
   color-scheme: only light;
+  background-color: var(--paper);
   --paper: #fff;
   --stage: #f6f6f8;
   --ink: #1d1d1f;
@@ -7,7 +8,7 @@
   --blue: #0066c6;
   --line: #dedee3;
   --glass: #ffffffed;
-  --gutter: clamp(20px, 5.3vw, 85px);
+  --gutter: max(clamp(20px, 5.3vw, 85px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --nav-height: 73px;
   --sticky-height: calc(var(--nav-height) + var(--stats-height, 0px));
 }
@@ -47,6 +48,20 @@ p { color: var(--muted); text-wrap: pretty }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .wrap { width: min(1180px, 100% - 2 * var(--gutter)); margin-inline: auto }
 header { position: sticky; z-index: 9; top: 0; border-bottom: 1px solid transparent; background: var(--glass); backdrop-filter: saturate(155%) blur(24px) }
+/* Give Safari an opaque color to extend under its status bar. */
+@supports (-webkit-touch-callout: none) {
+  header { background: var(--paper); backdrop-filter: none; padding-top: env(safe-area-inset-top, 0px) }
+  body { padding-bottom: env(safe-area-inset-bottom, 0px) }
+  /* Replace the edge layers on theme changes so Safari samples a new surface
+     even while the document is stationary. Neither layer moves the content. */
+  :root[data-theme="light"] header::before, :root[data-theme="dark"] header::after,
+  :root[data-theme="light"] body::after, :root[data-theme="dark"] body::before {
+    content: ""; position: fixed; inset-inline: 0; height: 6px;
+    pointer-events: none; background: var(--paper); z-index: 1;
+  }
+  header::before, header::after { top: 0 }
+  body::before, body::after { bottom: 0 }
+}
 header.scrolled { border-color: var(--line) }
 header nav, .brand, .sections, .actions, .actions > *, .cta, .button, .heading, .links, footer div, .library-bar, .filters, .keys { display: flex; align-items: center }
 header nav { min-height: 72px; gap: clamp(18px, 3.2vw, 55px); font-size: 14px }

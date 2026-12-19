@@ -83,7 +83,7 @@ document.addEventListener("click", event => {
 for (const lesson of document.querySelectorAll(".lesson")) {
   lesson.addEventListener("toggle", () => {
     const clip = lesson.querySelector("video");
-    if (!lesson.open) return clip.pause();
+    if (!lesson.open) return;
     // Only the tutorial the visitor opened should use bandwidth.
     if (!navigator.connection?.saveData) clip.preload = "auto";
     lesson.scrollIntoView({ block: "start" });

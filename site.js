@@ -31,6 +31,9 @@
   function applyTheme() {
     const theme = preference === "dark" ? "dark" : "light";
     root.dataset.theme = theme;
+    // This also runs in <head>, before the first paint and the stylesheet.
+    document.querySelector('meta[name="color-scheme"]').content = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#070709" : "#ffffff";
     const button = document.querySelector(".theme");
     if (!button) return;
     const label = theme === "dark" ? button.dataset.light : button.dataset.dark;
@@ -77,10 +80,111 @@
     applyTheme();
   });
 
+  // Only leaving the viewport rearms a finished demo. An explicit hold lasts
+  // until the viewer presses play, even if no pause event was needed.
+  function setupPlayback(videos, stickyHeight) {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const clips = videos.map(video => ({
+      video, lesson: video.closest(".lesson"), state: "ready"
+    }));
+    function fraction({ video, lesson }) {
+      if (lesson && !lesson.open) return 0;
+      const rect = video.getBoundingClientRect();
+      const top = stickyHeight();
+      const height = Math.min(rect.height, innerHeight - top);
+      if (height <= 0) return 0;
+      const visible = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, top);
+      return Math.max(0, visible / height);
+    }
+    function suspend(clip) {
+      // Change the state before pause() queues its asynchronous event.
+      if (clip.state === "playing") clip.state = clip.video.ended ? "done" : "ready";
+      if (!clip.video.paused) clip.video.pause();
+    }
+    function hold(clip) {
+      clip.state = "held";
+      clip.video.pause();
+    }
+    function start(clip) {
+      const video = clip.video;
+      clip.state = "playing";
+      video.muted = true;
+      if (video.ended) video.currentTime = 0;
+      video.play().catch(error => {
+        if (clip.state !== "playing" || !video.paused) return;
+        clip.state = error.name === "NotAllowedError" ? "blocked" : "ready";
+      });
+    }
+    function update(retry = false) {
+      if (document.hidden) {
+        clips.forEach(suspend);
+        return;
+      }
+      if (document.fullscreenElement || clips.some(c => c.video.webkitDisplayingFullscreen)) return;
+      let target, best = 0;
+      for (const clip of clips) {
+        const ratio = fraction(clip);
+        if (!ratio) {
+          suspend(clip);
+          if (clip.state !== "held") clip.state = "ready";
+          if (openOverlay?.video === clip.video) openOverlay.hide();
+        } else if (ratio >= 0.65 && (ratio > best || (ratio === best && !clip.video.paused))) {
+          best = ratio;
+          target = clip;
+        }
+      }
+      if (!target || motion.matches || navigator.connection?.saveData) return;
+      if (target.state === "ready" || (retry && target.state === "blocked")) start(target);
+    }
+    let frame;
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        update();
+      });
+    }
+    for (const clip of clips) {
+      const { video, lesson } = clip;
+      video.addEventListener("play", () => {
+        if (video.paused) return;
+        clip.state = "playing";
+        for (const other of clips) if (other !== clip) suspend(other);
+      });
+      video.addEventListener("pause", () => {
+        if (!video.paused || clip.state !== "playing") return;
+        // WebKit can pause offscreen media before our scroll callback runs.
+        if (document.hidden || !fraction(clip)) clip.state = "ready";
+        else clip.state = video.ended ? "done" : "held";
+      });
+      video.addEventListener("ended", () => {
+        if (video.ended && clip.state !== "held") clip.state = fraction(clip) ? "done" : "ready";
+      });
+      lesson?.addEventListener("toggle", schedule);
+      video.addEventListener("webkitendfullscreen", schedule);
+    }
+    document.addEventListener("visibilitychange", () => update());
+    document.addEventListener("fullscreenchange", schedule);
+    window.addEventListener("pagehide", () => clips.forEach(suspend));
+    window.addEventListener("pageshow", schedule);
+    motion.addEventListener("change", schedule);
+    // A webview can reject play() before its bridge or a real gesture is
+    // available. Retry synchronously, and only for the visible, eligible clip.
+    document.addEventListener("WeixinJSBridgeReady", () => update(true));
+    function retryBlocked(event) {
+      if (event.target.closest("button,input,a,summary,video")) return;
+      if (clips.some(c => c.state === "blocked") || /MicroMessenger/i.test(navigator.userAgent))
+        update(true);
+    }
+    document.addEventListener("touchend", retryBlocked, { passive: true });
+    document.addEventListener("click", retryBlocked);
+    return { clips, hold, schedule };
+  }
+
   // Autoplay, scrolling and seeking must never reveal the touch controls.
   // Only an explicit tap (or keyboard activation) opens the overlay.
   let openOverlay;
-  function inlineControls(video, template) {
+  function inlineControls(video, template, hold) {
     const frame = video.parentElement;
     const fragment = template.content.cloneNode(true);
     const reveal = fragment.querySelector(".video-reveal");
@@ -129,7 +233,7 @@
     }
     function togglePlayback() {
       if (video.paused || video.ended) video.play().catch(updateAction);
-      else video.pause();
+      else hold();
     }
     function clock(seconds) {
       return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
@@ -168,6 +272,8 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const videos = [...document.querySelectorAll("video")];
+    let stickyHeight = 0;
+    const playback = videos.length ? setupPlayback(videos, () => stickyHeight) : null;
     const touch = matchMedia("(pointer: coarse), (hover: none)").matches;
     const template = document.getElementById("touch-controls");
     if (touch && template) {
@@ -175,26 +281,16 @@
         if (openOverlay && !openOverlay.frame.contains(event.target)) openOverlay.hide();
       }, true);
     }
-    const visible = "IntersectionObserver" in window && new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) continue;
-        entry.target.pause();
-        if (openOverlay?.video === entry.target) openOverlay.hide();
-      }
-    });
-    for (const video of videos) {
-      if (visible) visible.observe(video);
-      video.addEventListener("play", () => {
-        for (const other of videos) if (other !== video) other.pause();
-      });
+    for (const clip of playback?.clips || []) {
+      const { video } = clip;
       const steps = video.closest(".player")?.querySelector("figcaption");
-      if (!steps?.matches("figcaption")) continue;
-      if (touch && template) inlineControls(video, template);
+      if (!steps) continue;
+      if (touch && template) inlineControls(video, template, () => playback.hold(clip));
       steps.hidden = false;
       const buttons = steps.querySelectorAll("button");
       for (const step of buttons) {
         step.addEventListener("click", () => {
-          video.pause();
+          playback.hold(clip);
           video.preload = "auto";
           video.currentTime = Number(step.dataset.time);
         });
@@ -243,7 +339,6 @@
     const prompt = document.querySelector("#stats-prompt");
     // Reserve space for both sticky rows when following a link or focusing a control.
     // The same prompt can also be reopened in the footer, where it is not sticky.
-    let stickyHeight;
     function measureRows() {
       const navHeight = header.getBoundingClientRect().height;
       const statsHeight = prompt.matches("main > aside") ? prompt.getBoundingClientRect().height : 0;
@@ -255,6 +350,7 @@
     let current;
     function onScroll() {
       header.classList.toggle("scrolled", scrollY > 16);
+      if (playback) playback.schedule();
       if (!chapters.length) return;
       let index = 0;
       chapters.forEach((chapter, i) => {
@@ -271,6 +367,7 @@
     const rows = new ResizeObserver(measureRows);
     rows.observe(header);
     rows.observe(prompt);
+    if (playback) rows.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
   });

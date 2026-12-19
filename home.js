@@ -72,24 +72,12 @@ if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
   }, { rootMargin: "0px 0px 1000px 0px" });
   document.addEventListener("visibilitychange", warmNext);
   reduceMotion.addEventListener("change", warmNext);
-  const observer = new IntersectionObserver(entries => {
-    for (const { target: clip, intersectionRatio } of entries) {
-      if (intersectionRatio < 0.65 || reduceMotion.matches || document.hidden) continue;
-      observer.unobserve(clip);
-      if (clip.paused && !clip.currentTime && !document.fullscreenElement)
-        clip.play().catch(() => {}); // Manual playback stays available.
-    }
-  }, { threshold: 0.65 });
   for (const clip of document.querySelectorAll(".scene video")) {
     nearby.observe(clip);
-    observer.observe(clip);
-    for (const event of ["play", "seeking", "pointerdown", "keydown"])
-      clip.addEventListener(event, e => {
-        // A swipe across the inline video isn't a manual play request.
-        if (e.type === "pointerdown" && !clip.controls) return;
+    for (const event of ["play", "seeking"])
+      clip.addEventListener(event, () => {
         waiting.delete(clip);
         nearby.unobserve(clip);
-        observer.unobserve(clip);
       }, { once: true });
   }
 }
