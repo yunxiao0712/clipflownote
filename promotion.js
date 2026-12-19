@@ -48,7 +48,8 @@
   function showPreferences(editing) {
     options.ariaExpanded = String(editing);
     if (editing) options.parentElement.after(prompt);
-    else if (!decided) document.querySelector(".hero").append(prompt);
+    // As a sibling of the hero, the prompt can stick throughout the main content.
+    else if (!decided) document.querySelector(".hero").after(prompt);
     prompt.hidden = !config.website || (decided && !editing);
     if (editing) {
       (enabled ? allow : decline).focus({preventScroll:true});

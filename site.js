@@ -139,13 +139,25 @@
 
     const links = [...document.querySelectorAll(".contents a")];
     const chapters = [...document.querySelectorAll(".policy section")];
+    const prompt = document.querySelector("#stats-prompt");
+    // Reserve space for both sticky rows when following a link or focusing a control.
+    // The same prompt can also be reopened in the footer, where it is not sticky.
+    let stickyHeight;
+    function measureRows() {
+      const navHeight = header.getBoundingClientRect().height;
+      const statsHeight = prompt.matches("main > aside") ? prompt.getBoundingClientRect().height : 0;
+      root.style.setProperty("--nav-height", navHeight + "px");
+      root.style.setProperty("--stats-height", statsHeight + "px");
+      stickyHeight = navHeight + statsHeight;
+      onScroll();
+    }
     let current;
     function onScroll() {
       header.classList.toggle("scrolled", scrollY > 16);
       if (!chapters.length) return;
       let index = 0;
       chapters.forEach((chapter, i) => {
-        if (chapter.getBoundingClientRect().top <= 128) index = i;
+        if (chapter.getBoundingClientRect().top <= stickyHeight + 55) index = i;
       });
       if (innerHeight + scrollY >= root.scrollHeight - 2) index = chapters.length - 1;
       if (current !== links[index]) {
@@ -154,7 +166,10 @@
         current.setAttribute("aria-current", "location");
       }
     }
-    onScroll();
+    measureRows();
+    const rows = new ResizeObserver(measureRows);
+    rows.observe(header);
+    rows.observe(prompt);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
   });
