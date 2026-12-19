@@ -37,9 +37,41 @@ empty.querySelector("button").addEventListener("click", () => {
 search.parentElement.hidden = filters.hidden = false;
 update();
 
-// Each story is visible without scripting. Play at most once, only when in view.
+// Let the native player reuse its own range requests. Only warm nearby demos,
+// and keep the poster visible until the original playback threshold is reached.
 if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const waiting = new Set();
+  let loading = null;
+
+  // Concurrent downloads can starve the demo already playing on a slow link.
+  // A manual play or seek still starts immediately via the native controls.
+  function warmNext() {
+    if (loading || reduceMotion.matches || document.hidden || !waiting.size) return;
+    const [clip] = waiting;
+    waiting.delete(clip);
+    nearby.unobserve(clip);
+    loading = clip;
+    function release(event) {
+      if (event.type === "progress" && (!clip.buffered.length ||
+          clip.buffered.end(0) < clip.duration - 0.05)) return;
+      for (const name of events) clip.removeEventListener(name, release);
+      loading = null;
+      warmNext();
+    }
+    const events = ["progress", "suspend", "ended", "error", "abort"];
+    for (const name of events) clip.addEventListener(name, release);
+    clip.preload = "auto";
+  }
+  const nearby = new IntersectionObserver(entries => {
+    for (const { target: clip, isIntersecting } of entries) {
+      if (isIntersecting) waiting.add(clip);
+      else waiting.delete(clip);
+    }
+    warmNext();
+  }, { rootMargin: "0px 0px 1000px 0px" });
+  document.addEventListener("visibilitychange", warmNext);
+  reduceMotion.addEventListener("change", warmNext);
   const observer = new IntersectionObserver(entries => {
     for (const { target: clip, intersectionRatio } of entries) {
       if (intersectionRatio < 0.65 || reduceMotion.matches || document.hidden) continue;
@@ -49,8 +81,13 @@ if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
     }
   }, { threshold: 0.65 });
   for (const clip of document.querySelectorAll(".scene video")) {
+    nearby.observe(clip);
     observer.observe(clip);
     for (const event of ["play", "seeking", "pointerdown", "keydown"])
-      clip.addEventListener(event, () => observer.unobserve(clip), { once: true });
+      clip.addEventListener(event, () => {
+        waiting.delete(clip);
+        nearby.unobserve(clip);
+        observer.unobserve(clip);
+      }, { once: true });
   }
 }
