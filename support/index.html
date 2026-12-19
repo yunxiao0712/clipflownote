@@ -8,8 +8,8 @@
   <title>Help &amp; Support · ClipFlow for Mac</title>
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
   <link rel="icon" type="image/png" sizes="128x128" href="../support/clipflow.png">
-  <script src="../site.js?v=0f316e741bff"></script>
-  <script defer src="../promotion.js?v=b865f85a0966"></script>
+  <script src="../site.js?v=4ef16e71f115"></script>
+  <script defer src="../promotion.js?v=0d8f537d0109"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ClipFlow">
   <meta property="og:url" content="https://clipflownote.com/support/">
@@ -23,7 +23,7 @@
   <link rel="alternate" hreflang="en" href="https://clipflownote.com/support/">
   <link rel="alternate" hreflang="zh-Hans" href="https://clipflownote.com/zh/support/">
   <link rel="alternate" hreflang="x-default" href="https://clipflownote.com/support/">
-  <link rel="stylesheet" href="../style.css?v=7890d36d83eb">
+  <link rel="stylesheet" href="../style.css?v=ad18b6e54ab7">
   <link rel="stylesheet" href="../support/support.css?v=764f36833de4">
   <script defer src="../support/support.js?v=bfa15ac9bd39"></script>
 </head>
@@ -334,6 +334,22 @@
       <p>Include your ClipFlow and macOS versions, the steps to reproduce the issue and what you expected. Redact screenshots. Please leave out your clipboard history, passwords, access bookmarks, identity documents and payment details.</p>
       <a href="mailto:yunxiao0712@outlook.com">yunxiao0712@outlook.com</a>
     </section>
+    <template id="touch-controls">
+      <div class="video-controls">
+        <button type="button" class="video-toggle" aria-label="Play demo" data-play="Play demo" data-pause="Pause demo" data-replay="Replay demo">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path class="play" d="M6 4 19 12 6 20Z" fill="currentColor"/>
+            <path class="pause" d="M8 5v14M16 5v14" stroke-width="4"/>
+            <path class="replay" d="M5 4v6h6M5 10a8 8 0 1 1 1 7"/>
+          </svg>
+        </button>
+        <input type="range" min="0" value="0" step="0.01" aria-label="Playback position" disabled>
+        <span aria-hidden="true"></span>
+        <button type="button" class="video-expand" aria-label="Full screen" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M4 4l6 6m10 4v6h-6m6 0-6-6"/></svg>
+        </button>
+      </div>
+    </template>
   </main>
   <footer class="wrap">
     <div>

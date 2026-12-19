@@ -45,7 +45,7 @@ if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
   let loading = null;
 
   // Concurrent downloads can starve the demo already playing on a slow link.
-  // A manual play or seek still starts immediately via the native controls.
+  // A manual play or seek still starts immediately.
   function warmNext() {
     if (loading || reduceMotion.matches || document.hidden || !waiting.size) return;
     const [clip] = waiting;
@@ -77,14 +77,16 @@ if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
       if (intersectionRatio < 0.65 || reduceMotion.matches || document.hidden) continue;
       observer.unobserve(clip);
       if (clip.paused && !clip.currentTime && !document.fullscreenElement)
-        clip.play().catch(() => {}); // Native controls work if autoplay is blocked.
+        clip.play().catch(() => {}); // Manual playback stays available.
     }
   }, { threshold: 0.65 });
   for (const clip of document.querySelectorAll(".scene video")) {
     nearby.observe(clip);
     observer.observe(clip);
     for (const event of ["play", "seeking", "pointerdown", "keydown"])
-      clip.addEventListener(event, () => {
+      clip.addEventListener(event, e => {
+        // A swipe across the inline video isn't a manual play request.
+        if (e.type === "pointerdown" && !clip.controls) return;
         waiting.delete(clip);
         nearby.unobserve(clip);
         observer.unobserve(clip);

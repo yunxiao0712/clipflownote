@@ -106,6 +106,16 @@ figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 7px }
 .player { min-width: 0 }
 video { width: 100%; border-radius: 19px; background: #f6f6f8; aspect-ratio: 16 / 9 }
 .band video { border: 1px solid var(--line) }
+.player video:not([controls]) { cursor: pointer; touch-action: manipulation }
+.video-controls { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 3px -6px 0 }
+.video-controls button { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink) }
+.video-controls input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--blue) }
+.video-controls span { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.video-toggle path { display: none }
+.video-toggle[data-action="play"] .play,
+.video-toggle[data-action="pause"] .pause,
+.video-toggle[data-action="replay"] .replay { display: block }
+.video-controls + figcaption { margin-top: 3px }
 figcaption { margin-top: 14px; color: var(--muted); font-size: 13px }
 figcaption span { margin-right: 7px }
 figcaption button { min-height: 34px; padding: 4px 11px; background: var(--stage); color: var(--blue); border-radius: 9px }

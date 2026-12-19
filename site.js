@@ -77,8 +77,64 @@
     applyTheme();
   });
 
+  // Keep the native player as the desktop and no-script fallback. On phones,
+  // install the controls below the frame before the first autoplay request.
+  function inlineControls(video, template) {
+    const bar = template.content.firstElementChild.cloneNode(true);
+    const toggle = bar.querySelector(".video-toggle");
+    const seek = bar.querySelector("input");
+    const time = bar.querySelector("span");
+    const expand = bar.querySelector(".video-expand");
+    function updateAction() {
+      const action = video.ended ? "replay" : video.paused ? "play" : "pause";
+      toggle.dataset.action = action;
+      toggle.setAttribute("aria-label", toggle.dataset[action]);
+    }
+    function togglePlayback() {
+      if (video.paused || video.ended) video.play().catch(updateAction);
+      else video.pause();
+    }
+    function clock(seconds) {
+      return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+    }
+    function updateTime() {
+      if (!Number.isFinite(video.duration)) return;
+      seek.disabled = false;
+      seek.max = video.duration;
+      seek.value = video.currentTime;
+      time.textContent = clock(video.currentTime) + " / " + clock(video.duration);
+      seek.setAttribute("aria-valuetext", time.textContent);
+    }
+    toggle.addEventListener("click", togglePlayback);
+    video.addEventListener("click", () => {
+      if (!video.controls) togglePlayback();
+    });
+    seek.addEventListener("input", () => { video.currentTime = seek.valueAsNumber; });
+    for (const event of ["play", "pause", "ended", "seeking"]) video.addEventListener(event, updateAction);
+    for (const event of ["durationchange", "timeupdate"]) video.addEventListener(event, updateTime);
+    // Use the system player only when the viewer explicitly requests full screen.
+    if (video.webkitEnterFullscreen || (document.fullscreenEnabled && video.requestFullscreen)) {
+      const enable = () => { expand.hidden = false; };
+      if (video.readyState) enable();
+      else video.addEventListener("loadedmetadata", enable, { once: true });
+      expand.addEventListener("click", () => {
+        if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        else video.requestFullscreen().catch(() => { expand.hidden = true; });
+      });
+      video.addEventListener("fullscreenchange", () => {
+        video.controls = document.fullscreenElement === video;
+      });
+    }
+    updateAction();
+    updateTime();
+    video.after(bar);
+    video.controls = false;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const videos = [...document.querySelectorAll("video")];
+    const touch = matchMedia("(pointer: coarse), (hover: none)").matches;
+    const template = document.getElementById("touch-controls");
     const visible = "IntersectionObserver" in window && new IntersectionObserver(entries => {
       for (const entry of entries) if (!entry.isIntersecting) entry.target.pause();
     });
@@ -89,6 +145,7 @@
       });
       const steps = video.nextElementSibling;
       if (!steps?.matches("figcaption")) continue;
+      if (touch && template) inlineControls(video, template);
       steps.hidden = false;
       const buttons = steps.querySelectorAll("button");
       for (const step of buttons) {

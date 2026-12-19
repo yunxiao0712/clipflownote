@@ -8,8 +8,8 @@
   <title>ClipFlow: Find &amp; Paste – Clipboard History for Mac</title>
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   <link rel="icon" type="image/png" sizes="128x128" href="support/clipflow.png">
-  <script src="site.js?v=0f316e741bff"></script>
-  <script defer src="promotion.js?v=b865f85a0966"></script>
+  <script src="site.js?v=4ef16e71f115"></script>
+  <script defer src="promotion.js?v=0d8f537d0109"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ClipFlow">
   <meta property="og:url" content="https://clipflownote.com/">
@@ -23,13 +23,13 @@
   <link rel="alternate" hreflang="en" href="https://clipflownote.com/">
   <link rel="alternate" hreflang="zh-Hans" href="https://clipflownote.com/zh/">
   <link rel="alternate" hreflang="x-default" href="https://clipflownote.com/">
-  <link rel="stylesheet" href="style.css?v=7890d36d83eb">
+  <link rel="stylesheet" href="style.css?v=ad18b6e54ab7">
   <meta name="google-site-verification" content="Q6MPFEwD9IDn7ivDH2HxwBsBCW4IAEnAZKIChIZ2-Wk">
   <meta name="msvalidate.01" content="DF6842D1F9351E98E4091AA893E4A4A1">
   <meta name="baidu-site-verification" content="codeva-GtvWDI5YoQ">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://clipflownote.com/#website", "url": "https://clipflownote.com/", "name": "ClipFlow", "alternateName": ["ClipFlow: Find & Paste", "clipflownote.com"], "inLanguage": ["en", "zh-Hans"], "about": {"@type": "Brand", "name": "ClipFlow", "alternateName": "ClipFlow: Find & Paste", "sameAs": "https://apps.apple.com/app/id6826101787"}}</script>
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "VideoObject", "name": "ClipFlow for Mac · Image search", "description": "Search for a few words you remember. Copy the whole image or select just one sentence. Your Mac recognizes the text on device.", "inLanguage": "en", "uploadDate": "2026-12-17T21:42:09+08:00", "thumbnailUrl": "https://clipflownote.com/media/images-en.webp", "contentUrl": "https://clipflownote.com/media/images-en.mp4?v=748e47b9c3b3"}, {"@context": "https://schema.org", "@type": "VideoObject", "name": "ClipFlow for Mac · Copy in bulk", "description": "Hold ⌘ to pick cards or Shift to select a range. Confirm and choose Copy Text to paste in list order. You can also favorite, tag, or delete the whole selection.", "inLanguage": "en", "uploadDate": "2026-12-17T21:42:09+08:00", "thumbnailUrl": "https://clipflownote.com/media/batch-copy-en.webp", "contentUrl": "https://clipflownote.com/media/batch-copy-en.mp4?v=bcac01f78855"}, {"@context": "https://schema.org", "@type": "VideoObject", "name": "ClipFlow for Mac · Sync across Macs", "description": "With Plus active on both Macs, sign in to the same iCloud account and enable sync. Once synced, the new card appears first in your history on the other Mac. The demo shortens the wait.", "inLanguage": "en", "uploadDate": "2026-12-17T21:42:09+08:00", "thumbnailUrl": "https://clipflownote.com/media/cloud-en.webp", "contentUrl": "https://clipflownote.com/media/cloud-en.mp4?v=0a30033532c0"}]</script>
-  <script defer src="home.js?v=43e65e31545d"></script>
+  <script defer src="home.js?v=3ee6e1ad24a8"></script>
 </head>
 <body id="top" class="index">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -255,6 +255,22 @@
       <p>Free with optional monthly, yearly or lifetime Plus access. Requires macOS 13 or later.</p>
       <a class="button" href="https://apps.apple.com/app/id6826101787"><svg aria-hidden="true"><use href="#download"/></svg>Download on the Mac App Store</a>
     </section>
+    <template id="touch-controls">
+      <div class="video-controls">
+        <button type="button" class="video-toggle" aria-label="Play demo" data-play="Play demo" data-pause="Pause demo" data-replay="Replay demo">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path class="play" d="M6 4 19 12 6 20Z" fill="currentColor"/>
+            <path class="pause" d="M8 5v14M16 5v14" stroke-width="4"/>
+            <path class="replay" d="M5 4v6h6M5 10a8 8 0 1 1 1 7"/>
+          </svg>
+        </button>
+        <input type="range" min="0" value="0" step="0.01" aria-label="Playback position" disabled>
+        <span aria-hidden="true"></span>
+        <button type="button" class="video-expand" aria-label="Full screen" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M4 4l6 6m10 4v6h-6m6 0-6-6"/></svg>
+        </button>
+      </div>
+    </template>
   </main>
   <footer class="wrap">
     <div>

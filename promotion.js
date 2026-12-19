@@ -138,6 +138,8 @@
     } else if (a.matches(".lesson summary")) {
       const lesson = a.closest(".lesson");
       if (!lesson.open) send("help-open",{feature:lesson.id});
+    } else if (a.matches(".video-toggle,video")) {
+      chosen.add(a.closest(".player").querySelector("video"));
     } else if (a.matches("button[data-time]")) {
       const zone = a.closest(".scene,.lesson");
       if (zone) {
@@ -158,7 +160,9 @@
     if (!zone) continue;
     const feature = zone.id.replace(/^demo-/,"");
     let started = false, halfway = false, method;
-    for (const ev of ["pointerdown","keydown"]) video.addEventListener(ev,() => chosen.add(video));
+    for (const ev of ["pointerdown","keydown"]) video.addEventListener(ev,() => {
+      if (video.controls) chosen.add(video);
+    });
     video.addEventListener("playing", () => {
       if (started) return;
       method = chosen.has(video) ? "manual" : "auto";
