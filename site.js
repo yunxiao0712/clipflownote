@@ -77,14 +77,51 @@
     applyTheme();
   });
 
-  // Keep the native player as the desktop and no-script fallback. On phones,
-  // install the controls below the frame before the first autoplay request.
+  // Autoplay, scrolling and seeking must never reveal the touch controls.
+  // Only an explicit tap (or keyboard activation) opens the overlay.
+  let openOverlay;
   function inlineControls(video, template) {
-    const bar = template.content.firstElementChild.cloneNode(true);
+    const frame = video.parentElement;
+    const fragment = template.content.cloneNode(true);
+    const reveal = fragment.querySelector(".video-reveal");
+    const bar = fragment.querySelector(".video-controls");
     const toggle = bar.querySelector(".video-toggle");
     const seek = bar.querySelector("input");
     const time = bar.querySelector("span");
     const expand = bar.querySelector(".video-expand");
+    bar.id = frame.closest(".scene,.lesson").id + "-controls";
+    reveal.setAttribute("aria-controls", bar.id);
+    let timer;
+    function hide() {
+      clearTimeout(timer);
+      bar.hidden = true;
+      reveal.setAttribute("aria-expanded", "false");
+      if (openOverlay?.video === video) openOverlay = null;
+    }
+    function dismissLater() {
+      clearTimeout(timer);
+      if (!bar.hidden) timer = setTimeout(hide, 3000);
+    }
+    reveal.addEventListener("click", event => {
+      if (!bar.hidden) return hide();
+      openOverlay?.hide();
+      openOverlay = { video, frame, hide };
+      bar.hidden = false;
+      reveal.setAttribute("aria-expanded", "true");
+      // Keyboard and assistive technology users need time to reach the buttons.
+      if (event.detail) dismissLater();
+    });
+    frame.addEventListener("keydown", event => {
+      clearTimeout(timer);
+      if (event.key === "Escape" && !bar.hidden) {
+        hide();
+        reveal.focus({ preventScroll: true });
+      }
+    });
+    // Don't close the controls mid-scrub.
+    bar.addEventListener("pointerdown", () => clearTimeout(timer));
+    bar.addEventListener("pointerup", dismissLater);
+    bar.addEventListener("pointercancel", dismissLater);
     function updateAction() {
       const action = video.ended ? "replay" : video.paused ? "play" : "pause";
       toggle.dataset.action = action;
@@ -106,9 +143,6 @@
       seek.setAttribute("aria-valuetext", time.textContent);
     }
     toggle.addEventListener("click", togglePlayback);
-    video.addEventListener("click", () => {
-      if (!video.controls) togglePlayback();
-    });
     seek.addEventListener("input", () => { video.currentTime = seek.valueAsNumber; });
     for (const event of ["play", "pause", "ended", "seeking"]) video.addEventListener(event, updateAction);
     for (const event of ["durationchange", "timeupdate"]) video.addEventListener(event, updateTime);
@@ -118,6 +152,7 @@
       if (video.readyState) enable();
       else video.addEventListener("loadedmetadata", enable, { once: true });
       expand.addEventListener("click", () => {
+        hide();
         if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
         else video.requestFullscreen().catch(() => { expand.hidden = true; });
       });
@@ -127,7 +162,7 @@
     }
     updateAction();
     updateTime();
-    video.after(bar);
+    video.after(fragment);
     video.controls = false;
   }
 
@@ -135,15 +170,24 @@
     const videos = [...document.querySelectorAll("video")];
     const touch = matchMedia("(pointer: coarse), (hover: none)").matches;
     const template = document.getElementById("touch-controls");
+    if (touch && template) {
+      document.addEventListener("click", event => {
+        if (openOverlay && !openOverlay.frame.contains(event.target)) openOverlay.hide();
+      }, true);
+    }
     const visible = "IntersectionObserver" in window && new IntersectionObserver(entries => {
-      for (const entry of entries) if (!entry.isIntersecting) entry.target.pause();
+      for (const entry of entries) {
+        if (entry.isIntersecting) continue;
+        entry.target.pause();
+        if (openOverlay?.video === entry.target) openOverlay.hide();
+      }
     });
     for (const video of videos) {
       if (visible) visible.observe(video);
       video.addEventListener("play", () => {
         for (const other of videos) if (other !== video) other.pause();
       });
-      const steps = video.nextElementSibling;
+      const steps = video.closest(".player")?.querySelector("figcaption");
       if (!steps?.matches("figcaption")) continue;
       if (touch && template) inlineControls(video, template);
       steps.hidden = false;
